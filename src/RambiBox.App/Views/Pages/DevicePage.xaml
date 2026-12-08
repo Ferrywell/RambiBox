@@ -56,6 +56,11 @@
                       IsEnabled="{Binding CalibrationActive, Converter={StaticResource InverseBool}}" />
         </c:SettingCard>
 
+        <c:SettingCard Header="Reset controller" Glyph="&#xE72C;" Margin="0,4,0,0"
+                       Description="If the strip stays dark while this page says it's connected, this restarts the connection (an Arduino is reset). Switching the lights off and on does the same.">
+            <Button Content="Reset" MinWidth="96" Command="{Binding ResetControllerCommand}" AutomationProperties.Name="Reset controller" />
+        </c:SettingCard>
+
         <!-- ============ controller ============ -->
         <TextBlock Text="Controller" Style="{StaticResource SectionHeader}" />
 

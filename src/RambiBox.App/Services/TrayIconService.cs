@@ -107,6 +107,10 @@ public sealed class TrayIconService : IDisposable
         }
         menu.Items.Add(brightness);
 
+        var reset = new MenuItem { Header = "Reset LED controller", ToolTip = "Use this if the strip stays dark while RambiBox says it's connected." };
+        reset.Click += (_, _) => _host.ResetController();
+        menu.Items.Add(reset);
+
         menu.Items.Add(new Separator());
         _calibrate = new MenuItem { Header = "Calibrate colors with phone…" };
         _calibrate.Click += (_, _) => _app.StartCalibration();

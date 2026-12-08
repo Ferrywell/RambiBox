@@ -68,6 +68,13 @@ public interface ILedDevice : IDisposable
     /// <summary>Asks the device thread to rescan ports immediately (e.g. on WM_DEVICECHANGE).</summary>
     void Rescan();
 
+    /// <summary>
+    /// Restarts the connection to the controller, for when the strip stays dark although frames are being sent (the
+    /// controller sends no feedback, so the app can't notice that itself). For USB-serial controllers this closes and
+    /// reopens the port, which resets an Arduino. Non-blocking. Other device families just reconnect.
+    /// </summary>
+    void ResetController() => Rescan();
+
     /// <summary>Sends black and closes the port (blocking, max ~200 ms). Used on exit/sleep.</summary>
     void Blackout();
 

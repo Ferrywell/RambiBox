@@ -320,6 +320,57 @@ public class AdalightDeviceTests
     }
 
     [Fact]
+    public void ResetController_BlacksOutAndReopensThePort_SoAnArduinoIsReset()
+    {
+        var com3 = new FakeDevice { Port = "COM3" };
+        var (dev, _) = Create(com3);
+        using (dev)
+        {
+            dev.Configure(Fixed("COM3"), 2);
+            Assert.True(Wait.Until(() => dev.Status == DeviceStatus.Connected));
+            Assert.True(dev.WaitForSlot(200));
+            dev.Submit(new byte[] { 9, 9, 9, 9, 9, 9 });
+            Assert.True(Wait.Until(() => com3.Links[0].Writes.Length >= 1));
+
+            ((ILedDevice)dev).ResetController();
+
+            Assert.True(Wait.Until(() => com3.OpenCount == 2 && dev.Status == DeviceStatus.Connected));
+            Assert.True(com3.Links[0].Disposed);                                     // the port was really closed
+            Assert.All(com3.Links[0].Writes[^1].Data[6..], b => Assert.Equal(0, b)); // black before closing
+            Assert.True(dev.WaitForSlot(500));                                       // and it streams again
+            dev.Submit(new byte[] { 1, 2, 3, 4, 5, 6 });
+            Assert.True(Wait.Until(() => com3.Links[1].Writes.Length >= 1));
+        }
+    }
+
+    [Fact]
+    public void ResetController_IsForwardedByTheSwitchingDevice_AndDefaultsToRescanElsewhere()
+    {
+        var log = new List<string>();
+        using var sw = new SwitchingLedDevice(_ => new ResetRecorder(log));
+        sw.Configure(new DeviceSettings(), 1);
+        sw.ResetController();
+        Assert.Equal(["rescan"], log); // a driver without its own reset reconnects via Rescan
+    }
+
+    private sealed class ResetRecorder(List<string> log) : ILedDevice
+    {
+        public DeviceStatus Status => DeviceStatus.Connected;
+        public string? PortName => null;
+        public event Action? StatusChanged { add { } remove { } }
+        public event Action<SerialPortInfo>? DeviceFound { add { } remove { } }
+        public void Configure(DeviceSettings settings, int ledCount) { }
+        public void Submit(ReadOnlySpan<byte> rgb) { }
+        public bool WaitForSlot(int timeoutMs) => true;
+        public double MaxFrameRate => 1;
+        public double FramesPerSecond => 0;
+        public void Rescan() => log.Add("rescan");
+        public void Blackout() { }
+        public IReadOnlyList<SerialPortInfo> ListPorts() => [];
+        public void Dispose() { }
+    }
+
+    [Fact]
     public void Pacing_NeverExceedsLinkRate_EvenWhenSubmittingFlatOut()
     {
         var com3 = new FakeDevice { Port = "COM3" };

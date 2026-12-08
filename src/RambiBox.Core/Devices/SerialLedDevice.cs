@@ -222,6 +222,18 @@ public abstract class SerialLedDevice : ILedDevice
         Signal();
     }
 
+    /// <summary>
+    /// Closes and reopens the port (black first). Opening the port toggles DTR, which resets an Arduino; the reopen
+    /// waits at least <see cref="AdalightOptions.MinReopenIntervalMs"/>, which is what makes that reset happen.
+    /// </summary>
+    public void ResetController()
+    {
+        if (Volatile.Read(ref _disposed) != 0) return;
+        Log.Info($"{_name}: controller reset requested - reopening the port");
+        Interlocked.Exchange(ref _reconnect, 1);
+        Signal();
+    }
+
     public void Blackout()
     {
         var t = _thread;

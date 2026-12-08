@@ -78,6 +78,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(ShowAmbiBoxAutostartBar));
         });
         DismissAutostartRemovedCommand = new RelayCommand(() => AutostartJustRemoved = false);
+        ResetControllerCommand = new RelayCommand(() => _host.ResetController());
         StartCalibrationCommand = new RelayCommand(() => App.Current.StartCalibration(), () => !_host.CalibrationActive);
         OpenLogFolderCommand = new RelayCommand(() => OpenFolder(Log.Directory));
         OpenSettingsFolderCommand = new RelayCommand(() => OpenFolder(Path.GetDirectoryName(_host.Store.FilePath)!));
@@ -417,6 +418,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _host.ActiveOverride == UiOverride.Identify;
         set => _host.SetOverride(value ? UiOverride.Identify : UiOverride.None);
     }
+
+    public ICommand ResetControllerCommand { get; }
 
     public bool TestColors
     {

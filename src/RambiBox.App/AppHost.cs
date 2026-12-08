@@ -128,6 +128,8 @@ public sealed class AppHost : IDisposable
     public PrismatikApiServer Api { get; }
     private readonly PrismatikHostAdapter _apiHost;
     private bool _started, _lastEnabled;
+    /// <summary>Master switch as last seen by <see cref="Commit"/>: turning the lights back on resets the controller.</summary>
+    private bool _lightsWereOn;
     private LightMode _lastMode;
 
     /// <summary>Latest API control state (UI thread).</summary>
@@ -196,6 +198,7 @@ public sealed class AppHost : IDisposable
         _apiHost = new PrismatikHostAdapter(this, dispatcher);
         _apiHost.Refresh(Settings);
         _lastEnabled = Settings.Enabled;
+        _lightsWereOn = Settings.Enabled;
         _lastMode = Settings.Mode;
         Api = new PrismatikApiServer(_apiHost, AppInfo.Version);
         Api.StatusChanged += _ => _dispatcher.BeginInvoke(() => ApiStatusChanged?.Invoke());
@@ -224,6 +227,13 @@ public sealed class AppHost : IDisposable
     {
         SettingsSerializer.Normalize(Settings);
         if (pushToEngine) Engine.UpdateSettings(Settings);
+        if (Settings.Enabled && !_lightsWereOn && _started)
+        {
+            // "Turn it off and on again" should also reach the controller: it can hang without the app noticing.
+            Log.Info("Lights switched on again: resetting the LED controller");
+            Device.ResetController();
+        }
+        _lightsWereOn = Settings.Enabled;
         Volatile.Write(ref _pendingSave, Settings.Clone());
         _saveTimer.Change(500, Timeout.Infinite);
         ApplyPauses();
@@ -473,6 +483,16 @@ public sealed class AppHost : IDisposable
         }
         if (_started) Api.Apply(Settings.Api);
         ApplyEngineOverride();
+    }
+
+    /// <summary>
+    /// Restarts the connection to the LED controller (an Arduino gets a reset). For a strip that stays dark although the
+    /// app is sending colors: the controller gives no feedback, so the app can't detect that itself.
+    /// </summary>
+    public void ResetController()
+    {
+        Log.Info("LED controller reset requested by the user");
+        Device.ResetController();
     }
 
     // ------------------------------------------------------------------ device / system events

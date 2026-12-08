@@ -79,6 +79,7 @@ public sealed class SwitchingLedDevice : ILedDevice
     public double MaxFrameRate => Cur?.MaxFrameRate ?? 0;
     public double FramesPerSecond => Cur?.FramesPerSecond ?? 0;
     public void Rescan() => Cur?.Rescan();
+    public void ResetController() => Cur?.ResetController();
     public void Blackout() => Cur?.Blackout();
 
     /// <summary>Serial ports are listed regardless of the active type (the UI shows them for the serial families).</summary>
